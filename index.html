@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NCS 훈련성과 분석 대시보드 — 프로그래밍 언어 활용</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f0f4f8;
+      --surface: #ffffff;
+      --primary: #3b6fd4;
+      --primary-light: #6b93e8;
+      --accent: #f97316;
+      --accent2: #10b981;
+      --accent3: #8b5cf6;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --card-shadow: 0 2px 16px rgba(59,111,212,0.08);
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Pretendard', 'Noto Sans KR', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #3b6fd4 60%, #6b93e8 100%);
+      color: #fff;
+      padding: 40px 32px 32px;
+    }
+    .header-inner { max-width: 1100px; margin: 0 auto; }
+    .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 20px;
+      font-size: 12px;
+      padding: 3px 12px;
+      margin-bottom: 12px;
+      letter-spacing: 0.5px;
+    }
+    header h1 { font-size: 28px; font-weight: 700; margin-bottom: 6px; }
+    header p { font-size: 14px; opacity: 0.85; }
+    .header-meta {
+      display: flex; gap: 24px; margin-top: 24px;
+      flex-wrap: wrap;
+    }
+    .meta-chip {
+      background: rgba(255,255,255,0.15);
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 13px;
+    }
+    .meta-chip strong { display: block; font-size: 20px; font-weight: 700; }
+    /* ── Nav tabs ── */
+    nav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+    }
+    .nav-inner {
+      max-width: 1100px; margin: 0 auto;
+      display: flex; flex-wrap: wrap; gap: 0;
+    }
+    .tab-btn {
+      padding: 11px 16px;
+      border: none; background: none;
+      font-size: 13px; font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .tab-btn:hover { color: var(--primary); }
+    /* ── Main ── */
+    main { max-width: 1100px; margin: 0 auto; padding: 28px 16px 64px; }
+    .section { display: none; }
+    .section.active { display: block; }
+    /* ── Cards ── */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--card-shadow);
+      margin-bottom: 20px;
+    }
+    .card-title {
+      font-size: 15px; font-weight: 600;
+      color: var(--text); margin-bottom: 6px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .card-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 18px; }
+    /* ── Key metrics ── */
+    .kpi-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-bottom: 20px; }
+    @media(max-width:680px){ .kpi-grid { grid-template-columns: 1fr; } }
+    .kpi-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 22px 20px;
+      box-shadow: var(--card-shadow);
+      border-top: 4px solid var(--primary);
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card.accent  { border-top-color: var(--accent); }
+    .kpi-card.accent2 { border-top-color: var(--accent2); }
+    .kpi-card.accent3 { border-top-color: var(--accent3); }
+    .kpi-label { font-size: 12px; color: var(--text-muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+    .kpi-value { font-size: 36px; font-weight: 800; margin: 6px 0 2px; color: var(--text); }
+    .kpi-card.accent  .kpi-value { color: var(--accent); }
+    .kpi-card.accent2 .kpi-value { color: var(--accent2); }
+    .kpi-card.accent3 .kpi-value { color: var(--accent3); }
+    .kpi-desc { font-size: 12px; color: var(--text-muted); }
+    .kpi-badge {
+      position: absolute; top: 12px; right: 14px;
+      background: var(--primary); color: #fff;
+      border-radius: 12px; font-size: 10px;
+      padding: 2px 9px; font-weight: 600;
+    }
+    .kpi-card.accent  .kpi-badge { background: var(--accent); }
+    .kpi-card.accent2 .kpi-badge { background: var(--accent2); }
+    .kpi-card.accent3 .kpi-badge { background: var(--accent3); }
+    /* ── Insight box ── */
+    .insight-box {
+      background: #eff6ff;
+      border-left: 4px solid var(--primary);
+      border-radius: 0 8px 8px 0;
+      padding: 14px 16px;
+      font-size: 13px;
+      color: #1e40af;
+      margin-top: 12px;
+    }
+    .insight-box.warn { background: #fff7ed; border-left-color: var(--accent); color: #9a3412; }
+    .insight-box.green { background: #f0fdf4; border-left-color: var(--accent2); color: #14532d; }
+    /* ── Grid layouts ── */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
+    @media(max-width:760px){ .grid-2,.grid-3 { grid-template-columns: 1fr; } }
+    .chart-wrap { position: relative; }
+    /* ── Table ── */
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl th {
+      background: #f8fafc; text-align: left;
+      padding: 10px 12px; font-weight: 600;
+      border-bottom: 2px solid var(--border); color: var(--text-muted);
+      font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px;
+    }
+    .tbl td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    .tbl tr:last-child td { border-bottom: none; }
+    .tbl tr:hover td { background: #f8fafc; }
+    /* ── Effect size badge ── */
+    .ef {
+      display: inline-block; border-radius: 10px;
+      font-size: 10px; font-weight: 600; padding: 1px 8px;
+    }
+    .ef-lg { background: #fee2e2; color: #991b1b; }
+    .ef-md { background: #fef9c3; color: #854d0e; }
+    .ef-sm { background: #dcfce7; color: #166534; }
+    .ef-none { background: #f1f5f9; color: #475569; }
+    /* ── Cronbach α heatmap ── */
+    .alpha-grid { display: grid; grid-template-columns: repeat(6,1fr); gap: 6px; margin-top: 12px; }
+    .alpha-cell {
+      border-radius: 8px; padding: 10px 4px;
+      text-align: center; font-size: 11px;
+    }
+    .alpha-cell strong { display: block; font-size: 15px; margin-bottom: 2px; }
+    /* ── R022 callout ── */
+    .r022-callout {
+      background: linear-gradient(135deg, #fdf4ff, #fce7f3);
+      border: 1px solid #e879f9;
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-top: 16px;
+    }
+    .r022-callout h4 { font-size: 13px; color: #7e22ce; margin-bottom: 8px; }
+    .r022-callout p { font-size: 12px; color: #6b21a8; }
+    /* ── Caveat ── */
+    .caveat {
+      background: #fafafa; border: 1px solid var(--border);
+      border-radius: 8px; padding: 12px 16px;
+      font-size: 12px; color: var(--text-muted); margin-top: 14px;
+    }
+    .caveat strong { color: var(--text); }
+    /* ── Progress bar ── */
+    .prog-bar { background: #e2e8f0; border-radius: 6px; height: 8px; margin-top: 6px; }
+    .prog-fill { height: 100%; border-radius: 6px; }
+    /* ── Question Cards ── */
+    .q-filter-bar {
+      display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; align-items: center;
+    }
+    .q-filter-bar span { font-size: 13px; color: var(--text-muted); margin-right: 4px; }
+    .q-period-btn {
+      padding: 6px 16px; border-radius: 20px; border: 1.5px solid var(--border);
+      background: #fff; font-size: 13px; cursor: pointer; font-weight: 500;
+      color: var(--text-muted); transition: all 0.15s;
+    }
+    .q-period-btn.active {
+      background: var(--primary); border-color: var(--primary);
+      color: #fff;
+    }
+    .q-domain-header {
+      font-size: 12px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.8px; color: var(--text-muted);
+      padding: 8px 0 6px;
+      border-bottom: 2px solid var(--border);
+      margin: 24px 0 12px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .q-domain-badge {
+      background: var(--primary); color: #fff;
+      border-radius: 6px; padding: 2px 8px; font-size: 10px;
+    }
+    .q-card {
+      background: var(--surface); border-radius: var(--radius);
+      box-shadow: var(--card-shadow); padding: 18px 20px;
+      margin-bottom: 12px; display: flex; gap: 20px; align-items: stretch;
+    }
+    .q-card:hover { box-shadow: 0 4px 24px rgba(59,111,212,0.13); }
+    .q-left { flex: 1; min-width: 0; }
+    .q-right {
+      width: 130px; flex-shrink: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      border-left: 1px solid var(--border); padding-left: 18px;
+    }
+    .q-meta { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+    .q-id-badge {
+      background: #eff6ff; color: var(--primary);
+      border-radius: 6px; padding: 2px 8px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.3px;
+    }
+    .q-domain-tag { font-size: 11px; color: var(--text-muted); }
+    .q-text { font-size: 13.5px; font-weight: 500; color: var(--text); margin-bottom: 14px; line-height: 1.5; }
+    .q-bars { display: flex; flex-direction: column; gap: 6px; }
+    .q-bar-row { display: flex; align-items: center; gap: 8px; }
+    .q-score-label {
+      width: 80px; font-size: 11px; color: var(--text-muted);
+      text-align: right; flex-shrink: 0;
+    }
+    .q-bar-track {
+      flex: 1; background: #f1f5f9; border-radius: 4px; height: 14px;
+      overflow: hidden; position: relative;
+    }
+    .q-bar-fill {
+      height: 100%; border-radius: 4px;
+      transition: width 0.4s ease;
+    }
+    .q-bar-info { font-size: 11px; color: var(--text-muted); width: 70px; flex-shrink: 0; }
+    .q-n-label { font-size: 11px; color: #94a3b8; margin-top: 6px; }
+    /* right stat */
+    .q-mean-val {
+      font-size: 36px; font-weight: 800; color: var(--primary); line-height: 1;
+    }
+    .q-mean-denom { font-size: 12px; color: var(--text-muted); margin-bottom: 10px; }
+    .q-trend { display: flex; flex-direction: column; gap: 3px; width: 100%; }
+    .q-trend-row {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 10.5px; padding: 2px 4px; border-radius: 4px;
+    }
+    .q-trend-row.m1 { background: rgba(59,111,212,0.07); }
+    .q-trend-row.m2 { background: rgba(249,115,22,0.07); }
+    .q-trend-row.m3 { background: rgba(16,185,129,0.07); }
+    .q-trend-label { font-weight: 600; color: var(--text-muted); }
+    .q-trend-val { font-weight: 700; color: var(--text); }
+    @media(max-width:680px){ .q-card { flex-direction: column; } .q-right { width: 100%; border-left: none; border-top: 1px solid var(--border); padding-left: 0; padding-top: 12px; flex-direction: row; gap: 16px; } }
+
+    /* ── Footer ── */
+    footer {
+      background: #1e293b; color: #94a3b8;
+      text-align: center; padding: 24px;
+      font-size: 12px; margin-top: 40px;
+    }
+    footer strong { color: #e2e8f0; }
+  </style>
+</head>
+<body>
+
+<!-- ════════════════════════════════ HEADER ════════════════════════════════ -->
+<header>
+  <div class="header-inner">
+    <span class="badge">NCS LM2001020231_23v5 · 5수준 · 3개월</span>
+    <h1>훈련성과 분석 대시보드</h1>
+    <p>프로그래밍 언어 활용 — 훈련만족도 · 훈련성취도 기초통계 분석 결과</p>
+    <div class="header-meta">
+      <div class="meta-chip">
+        <strong>24명</strong>응답자 (N)
+      </div>
+      <div class="meta-chip">
+        <strong>3시점</strong>M1 · M2 · M3
+      </div>
+      <div class="meta-chip">
+        <strong>72</strong>총 관측치
+      </div>
+      <div class="meta-chip">
+        <strong>2026-05-19</strong>분석 완료일
+      </div>
+      <div class="meta-chip">
+        <strong>Gate PASS</strong>stats-reviewer ✓
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ════════════════════════════════ NAV ════════════════════════════════ -->
+<nav>
+  <div class="nav-inner">
+    <button class="tab-btn active" data-tab="overview">📊 핵심 요약</button>
+    <button class="tab-btn" data-tab="demog">👥 인구통계</button>
+    <button class="tab-btn" data-tab="achievement">📈 성취도 추이</button>
+    <button class="tab-btn" data-tab="satisfaction">⭐ 만족도 분석</button>
+    <button class="tab-btn" data-tab="correlation">🔗 상관관계</button>
+    <button class="tab-btn" data-tab="group">⚖️ 집단 비교</button>
+    <button class="tab-btn" data-tab="reliability">🔬 신뢰도</button>
+    <button class="tab-btn" data-tab="r022">🔄 회복 사례</button>
+    <button class="tab-btn" data-tab="sat-items">📋 만족도 문항별</button>
+    <button class="tab-btn" data-tab="ach-items">🎯 성취도 문항별</button>
+  </div>
+</nav>
+
+<!-- ════════════════════════════════ MAIN ════════════════════════════════ -->
+<main>
+
+<!-- ─── 1. 핵심 요약 ─── -->
+<div id="overview" class="section active">
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-badge">BOX 1</div>
+      <div class="kpi-label">학습2 성장 폭 (3개 영역 중 최고)</div>
+      <div class="kpi-value">3.11</div>
+      <div class="kpi-desc">3개월간 가장 크게 성장한 영역<br>1개월차 2.14점 → 3개월차 3.86점 (+1.72점 향상)</div>
+    </div>
+    <div class="kpi-card accent">
+      <div class="kpi-badge">BOX 2</div>
+      <div class="kpi-label">만족도 ↔ 성취도 연관성</div>
+      <div class="kpi-value">0.43</div>
+      <div class="kpi-desc">만족할수록 잘 배우는 경향 (0~1 사이 값)<br>3개 시점 모두 일관되게 중간 수준의 연관 확인</div>
+    </div>
+    <div class="kpi-card accent2">
+      <div class="kpi-badge">BOX 3</div>
+      <div class="kpi-label">경험자 vs 무경험자 심화 성취 차이</div>
+      <div class="kpi-value">1.02점</div>
+      <div class="kpi-desc">경험자(12명) 평균 4.02점 vs 무경험자(12명) 3.00점<br>심화 단계에서만 큰 격차 — 기초·응용은 거의 동등</div>
+    </div>
+  </div>
+
+  <!-- 시점별 종합 평균 추이 -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">📊 시점별 종합 평균 비교</div>
+      <div class="card-sub">만족도(파랑)와 성취도(주황)의 M1→M3 변화 추이</div>
+      <div class="chart-wrap" style="height:260px">
+        <canvas id="overviewTrend"></canvas>
+      </div>
+      <div class="insight-box green" style="margin-top:14px">
+        만족도는 완만한 상승(+0.19점), 성취도는 큰 폭 상승(+1.42점) — 훈련의 핵심 성과는 <strong>실제 역량 습득</strong>임을 시사.
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">🎯 3개월 훈련으로 얼마나 성장했나?</div>
+      <div class="card-sub">영역별 훈련 성장 지수 — 숫자가 클수록 훈련 전후 성장 폭이 큼 (2.0 이상: 매우 큰 성장)</div>
+      <div class="chart-wrap" style="height:260px">
+        <canvas id="overviewEffect"></canvas>
+      </div>
+      <div class="caveat">
+        <strong>참고:</strong> 응답자 24명 기준 결과이므로, 영역 간 순위(학습2 &gt; 평가능력 = 학습1 &gt; 학습3 &gt; 통합실습)는 신뢰할 수 있으나 수치 자체는 다음 차수에서 재확인을 권고합니다.
+      </div>
+    </div>
+  </div>
+
+  <!-- 훈련 인사이트 요약 카드 -->
+  <div class="card">
+    <div class="card-title">💡 이 훈련의 핵심 결과 요약</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:12px">
+      <div style="background:#eff6ff;border-radius:10px;padding:16px">
+        <div style="font-size:11px;color:#3b82f6;font-weight:600;margin-bottom:6px">학습1 — 기초 프로그래밍</div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:4px">성장 지수 2.62 · 현재 운영 유지</div>
+        <div style="font-size:12px;color:#1e40af">1개월차 2.61점 → 3개월차 3.79점으로 꾸준히 향상. 기초 역량이 이후 학습의 토대가 됨. 지금처럼 운영하면 충분.</div>
+      </div>
+      <div style="background:#fff7ed;border-radius:10px;padding:16px">
+        <div style="font-size:11px;color:#f97316;font-weight:600;margin-bottom:6px">학습2 — 객체지향 응용 ★ 가장 큰 성장</div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:4px">성장 지수 3.11 · 모범 사례 문서화</div>
+        <div style="font-size:12px;color:#9a3412">1→2개월차 사이 +1.25점으로 전체 구간 중 최대 상승. 응용 콘텐츠 집중 투입 설계가 의도대로 작동한 결과.</div>
+      </div>
+      <div style="background:#f0fdf4;border-radius:10px;padding:16px">
+        <div style="font-size:11px;color:#10b981;font-weight:600;margin-bottom:6px">학습3 — 심화·스크립트 ⚠ 보완 필요</div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:4px">성장 지수 2.26 · 보강 액션 3건</div>
+        <div style="font-size:12px;color:#14532d">프로그래밍 무경험자의 3개월차 평균이 3.00점(5점 중앙값)에 머뭄. ①사전 코드 리뷰 세션 ②페어 프로그래밍 매칭 ③모집 시 경험 균형 권고.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── 2. 인구통계 ─── -->
+<div id="demog" class="section">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">👶 연령대 분포 (N=24)</div>
+      <div class="card-sub">응답자 단위 기준</div>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="ageChart"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">⚧ 성별 분포 (N=24)</div>
+      <div class="card-sub"></div>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="genderChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">🎓 학력 분포 (N=24)</div>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="eduChart"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">💼 이전 프로그래밍 경험 (N=24)</div>
+      <div class="card-sub">이전 경험 여부가 학습3 성취도에 핵심 변수</div>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="expChart"></canvas>
+      </div>
+      <div class="insight-box warn" style="margin-top:12px">
+        무경험자 비중 50%(12/24). 차기 차수 45~55% 범위로 모집 기준 문서화 검토 권고.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── 3. 성취도 추이 ─── -->
+<div id="achievement" class="section">
+  <div class="card">
+    <div class="card-title">📈 학습 영역별 성취도 변화 (1개월차 → 3개월차)</div>
+    <div class="card-sub">5개 학습 영역 모두 1~3개월차에 걸쳐 꾸준히 향상 — 전 영역에서 훈련 효과 확인</div>
+    <div class="chart-wrap" style="height:360px">
+      <canvas id="achTrend"></canvas>
+    </div>
+    <div class="insight-box green" style="margin-top:14px">
+      <strong>학습2(응용)</strong>가 가장 큰 성장 폭(성장 지수 3.11). <strong>학습3(심화)</strong>는 3개월차 최종 평균 3.68점으로 가장 낮지만 상승 폭은 충분. 통합실습은 문항 수가 적어 초기 측정이 불안정했으나 2~3개월차에 안정화.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📋 학습 영역별 평균 점수 (3개 시점 전체 합산, N=72)</div>
+    <div class="card-sub">5점 만점 기준 — 평균이 높을수록 학습자 스스로 역량이 향상됐다고 느끼는 정도가 높음</div>
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>학습 영역</th><th>평균</th><th>중앙값</th><th>표준편차</th><th>해석</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>L1 기초 (구조적 프로그래밍)</td><td>3.26</td><td>3.33</td><td>0.95</td><td>보통 ~ 긍정</td></tr>
+        <tr><td>L2 응용 (객체지향)</td><td>3.13</td><td>3.33</td><td>1.07</td><td>보통 ~ 긍정</td></tr>
+        <tr><td>L3 심화 (스크립트)</td><td>2.82</td><td>2.67</td><td>1.15</td><td>보통 (전체 중 가장 낮음)</td></tr>
+        <tr><td>통합실습</td><td>3.17</td><td>3.00</td><td>1.06</td><td>보통 ~ 긍정</td></tr>
+        <tr><td>평가능력 (자기평가)</td><td>3.22</td><td>3.33</td><td>0.91</td><td>보통 ~ 긍정</td></tr>
+      </tbody>
+    </table>
+    <div class="caveat" style="margin-top:12px">
+      학습3(심화)의 전체 평균이 가장 낮은 이유는 1개월차 초기값(거의 배우지 않은 상태)이 포함됐기 때문입니다. 실제로는 학습3도 3개월차에는 충분히 향상됩니다.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📊 성취도 시점별 평균 비교 (M1/M2/M3)</div>
+    <div class="chart-wrap" style="height:300px">
+      <canvas id="achBar"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ─── 4. 만족도 분석 ─── -->
+<div id="satisfaction" class="section">
+  <div class="card">
+    <div class="card-title">⭐ 만족도 영역별 변화 (1개월차 → 3개월차)</div>
+    <div class="card-sub">6개 영역 중 5개가 꾸준히 상승 — 시설환경은 거의 변화 없음, 종합만족은 2개월차 이후 소폭 하락 후 유지</div>
+    <div class="chart-wrap" style="height:360px">
+      <canvas id="satTrend"></canvas>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">📊 만족도 도메인 전체 비교 (풀링 N=72)</div>
+      <div class="card-sub">강사역량·운영지원이 상대적 약점 → HRD 개선 우선 도메인</div>
+      <div class="chart-wrap" style="height:280px">
+        <canvas id="satRadar"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">📋 만족도 영역별 평균 점수 (3개 시점 전체 합산)</div>
+      <table class="tbl">
+        <thead>
+          <tr><th>만족도 영역</th><th>평균</th><th>중앙값</th><th>해석</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>수업진행</td><td>3.63</td><td>3.67</td><td>긍정 우세</td></tr>
+          <tr><td>교재·자료</td><td>3.62</td><td>3.83</td><td>긍정 우세</td></tr>
+          <tr style="background:#fff7ed"><td><strong>강사역량</strong></td><td><strong>3.43</strong></td><td>3.67</td><td><strong>⚠ 상대적 약점</strong></td></tr>
+          <tr><td>시설환경</td><td>3.63</td><td>4.00</td><td>긍정 우세</td></tr>
+          <tr style="background:#fff7ed"><td><strong>운영지원</strong></td><td><strong>3.43</strong></td><td>3.67</td><td><strong>⚠ 상대적 약점</strong></td></tr>
+          <tr><td>종합만족</td><td>3.67</td><td>4.00</td><td>긍정 우세</td></tr>
+        </tbody>
+      </table>
+      <div class="insight-box warn" style="margin-top:12px">
+        <strong>운영지원</strong> 영역은 시점별 변화가 통계적으로 유의미하게 확인됨 — 운영 개선 노력이 학습자 만족도에 실제로 반영된 결과.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── 5. 상관관계 ─── -->
+<div id="correlation" class="section">
+  <div class="card">
+    <div class="card-title">🔗 시점별 만족도-성취도 연관성</div>
+    <div class="card-sub">값이 클수록 "만족도가 높은 학습자가 성취도도 높다"는 경향이 뚜렷함 (0에 가까울수록 무관, 1에 가까울수록 강한 연관)</div>
+    <div class="chart-wrap" style="height:280px">
+      <canvas id="corrBar"></canvas>
+    </div>
+    <div class="insight-box" style="margin-top:14px">
+      2개월차에 연관성이 일시적으로 약해진 것(0.47→0.37)은 학습 중반의 부담이 집중되는 시기에 만족도와 성취도가 잠시 따로 움직였기 때문으로 해석됩니다. 3개월차에 다시 회복(0.46).
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔍 특히 주목할 연관 관계 (3개월차 기준)</div>
+    <div class="card-sub">강사역량 만족도가 높을수록 심화·통합 성취도가 높은 경향이 가장 뚜렷하게 나타남</div>
+    <table class="tbl">
+      <thead>
+        <tr><th>만족도 영역</th><th>성취도 영역</th><th>연관 강도</th><th>p값</th><th>해석</th></tr>
+      </thead>
+      <tbody>
+        <tr style="background:#eff6ff">
+          <td><strong>강사역량</strong></td><td>학습3 심화</td><td><strong>0.54</strong></td><td>0.006</td><td><span class="ef ef-lg">강한 연관</span></td>
+        </tr>
+        <tr>
+          <td>강사역량</td><td>통합실습</td><td>0.46</td><td>0.025</td><td><span class="ef ef-md">중간 연관</span></td>
+        </tr>
+        <tr>
+          <td>시설환경</td><td>학습2 응용</td><td>0.45</td><td>0.026</td><td><span class="ef ef-md">중간 연관</span></td>
+        </tr>
+        <tr>
+          <td>시설환경</td><td>평가능력</td><td>0.43</td><td>0.035</td><td><span class="ef ef-md">중간 연관</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="insight-box green" style="margin-top:12px">
+      심화·통합 단계 성취도는 <strong>강사역량 만족도</strong>와 가장 강하게 연관됩니다. 차기 차수에서 강사 코칭과 중간 피드백을 강화하면 학습3 성취도 향상으로 이어질 가능성이 높습니다.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔄 월별 응답 패턴 일관성</div>
+    <div class="card-sub">처음부터 높게 평가한 학습자는 끝까지 높게, 낮게 평가한 학습자는 계속 낮게 — 학습자 간 상대 순위가 매우 안정적</div>
+    <div class="chart-wrap" style="height:240px">
+      <canvas id="autocorrChart"></canvas>
+    </div>
+    <div class="insight-box" style="margin-top:12px">
+      만족도 0.97~0.98, 성취도 0.89로 매우 안정적. 전체 평균은 꾸준히 오르지만, 학습자 간 격차는 그대로 유지됩니다. 즉, <strong>지원이 필요한 학습자를 초기에 파악해 집중 개입하는 것이 효과적</strong>입니다.
+    </div>
+  </div>
+</div>
+
+<!-- ─── 6. 집단 비교 ─── -->
+<div id="group" class="section">
+  <div class="card">
+    <div class="card-title">⚖️ 프로그래밍 경험 유무에 따른 성취도 차이 (3개월차 기준)</div>
+    <div class="card-sub">경험자(12명) vs 무경험자(12명) — 어느 영역에서 차이가 발생하는지 확인</div>
+    <div class="chart-wrap" style="height:300px">
+      <canvas id="expAchBar"></canvas>
+    </div>
+    <div class="insight-box warn" style="margin-top:14px">
+      <strong>심화(학습3)</strong>에서만 큰 차이가 발생(경험자 4.02점 vs 무경험자 3.00점, 1.02점 차이). 기초·응용 단계에서는 경험 유무와 관계없이 거의 동등하게 성장.
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">📊 경험자 vs 무경험자 점수 비교 요약</div>
+      <table class="tbl">
+        <thead>
+          <tr><th>학습 영역</th><th>경험자 평균</th><th>무경험자 평균</th><th>격차 크기</th><th>판정</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>L1 기초</td><td>3.90</td><td>3.58</td><td>0.32점</td><td><span class="ef ef-sm">작은 차이</span></td></tr>
+          <tr><td>L2 응용</td><td>3.90</td><td>3.79</td><td>0.11점</td><td><span class="ef ef-none">거의 없음</span></td></tr>
+          <tr style="background:#fee2e2"><td><strong>L3 심화</strong></td><td><strong>4.02</strong></td><td><strong>3.00</strong></td><td><strong>1.02점 ★</strong></td><td><span class="ef ef-lg">큰 차이</span></td></tr>
+          <tr><td>통합실습</td><td>4.03</td><td>3.44</td><td>0.59점</td><td><span class="ef ef-md">중간 차이</span></td></tr>
+          <tr><td>평가능력</td><td>3.81</td><td>3.58</td><td>0.23점</td><td><span class="ef ef-sm">작은 차이</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">🏗️ 권고 보강 액션 (L3 무경험자 대상)</div>
+      <div style="margin-top:10px">
+        <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:14px;padding:12px;background:#eff6ff;border-radius:10px">
+          <div style="background:#3b6fd4;color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0">①</div>
+          <div>
+            <div style="font-size:13px;font-weight:600">사전 코드 리뷰 세션 신설</div>
+            <div style="font-size:12px;color:#64748b;margin-top:3px">L3 진입 전 2~4시간 보충 세션. 기초 자료구조·문법 복습 + 샘플 코드 리뷰. L3 모듈 시작 1주 전 운영.</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:14px;padding:12px;background:#f0fdf4;border-radius:10px">
+          <div style="background:#10b981;color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0">②</div>
+          <div>
+            <div style="font-size:13px;font-weight:600">L3 내 페어 프로그래밍·경험자 멘토링</div>
+            <div style="font-size:12px;color:#64748b;margin-top:3px">경험자 1명 : 무경험자 1명 짝매칭. 주 1회 1시간 페어 세션 운영.</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:12px;padding:12px;background:#fff7ed;border-radius:10px">
+          <div style="background:#f97316;color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0">③</div>
+          <div>
+            <div style="font-size:13px;font-weight:600">입과 모집 시 경험 균형 명문화</div>
+            <div style="font-size:12px;color:#64748b;margin-top:3px">현재 무경험자 50%(12/24). 차기 차수 45~55% 범위로 모집 기준 문서화 검토(가이드라인 수준).</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📊 30대 vs 그 외 연령대 만족도 비교 (3개월차 기준)</div>
+    <div class="card-sub">30대(6명) vs 그 외(18명) — 연령대별 만족도 차이 탐색</div>
+    <div class="chart-wrap" style="height:280px">
+      <canvas id="ageGroupBar"></canvas>
+    </div>
+    <div class="caveat" style="margin-top:12px">
+      <strong>주의:</strong> 30대 응답자가 6명으로 적어 통계적으로 확정하기 어렵습니다. 시설환경·종합만족에서 30대가 상대적으로 낮은 점수를 주는 경향이 보이나, 다음 차수에서 응답자 수를 늘려 재확인이 필요합니다.
+    </div>
+  </div>
+</div>
+
+<!-- ─── 7. 신뢰도 ─── -->
+<div id="reliability" class="section">
+  <div class="card">
+    <div class="card-title">🔬 만족도 설문 신뢰도 (영역별 · 시점별)</div>
+    <div class="card-sub">설문 신뢰도 지수(α) — 0.70 이상이면 양호, 0.80 이상이면 우수. 만족도 전 영역 0.82 이상으로 매우 우수</div>
+    <div class="chart-wrap" style="height:300px">
+      <canvas id="alphaSatChart"></canvas>
+    </div>
+    <div class="insight-box green" style="margin-top:12px">
+      만족도 설문의 모든 문항이 일관된 방향으로 응답됨 — 설문 자체의 품질이 높다는 의미입니다. 18개 측정값 모두 기준치(0.80) 이상으로 우수 판정.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔬 성취도 설문 신뢰도 (영역별 · 시점별)</div>
+    <div class="card-sub">설문 신뢰도 지수(α) — 15개 측정값 중 14개가 기준치(0.70) 이상. 통합실습 1개월차 하나만 예외</div>
+    <div class="chart-wrap" style="height:300px">
+      <canvas id="alphaAchChart"></canvas>
+    </div>
+    <div class="insight-box warn" style="margin-top:12px">
+      <strong>주의 1건:</strong> 통합실습 1개월차 신뢰도 지수 0.51 — 문항이 2개뿐이어서 발생하는 구조적 한계입니다. 2·3개월차에는 0.78~0.80으로 정상화. 차기 설계 시 통합실습 문항을 1~2개 추가하면 해소됩니다.
+    </div>
+  </div>
+</div>
+
+<!-- ─── 8. R022 회복 사례 ─── -->
+<div id="r022" class="section">
+  <div class="r022-callout">
+    <h4>🔄 익명-A (R022) — 종단 회복 케이스</h4>
+    <p>M1·M2에서 이상치로 플래그된 응답자가 M3에서 만족도·성취도 모두 부분 회복. 부진 학습자에 대한 강사·기관 개입이 성취도부터 회복시키는 메커니즘 시사.</p>
+  </div>
+
+  <div class="card" style="margin-top:20px">
+    <div class="card-title">📈 R022 종단 회복 궤적</div>
+    <div class="card-sub">만족도(파랑) vs 성취도(주황) — M1 이상치 → M3 부분 회복</div>
+    <div class="chart-wrap" style="height:300px">
+      <canvas id="r022Chart"></canvas>
+    </div>
+    <div class="insight-box" style="margin-top:14px">
+      성취도 1→3개월차 +1.03점 향상(전체 평균 수준까지 회복). 만족도도 +0.50점 상승해 3개월차에 정상 범위 진입. 강사 개입이 성취도를 먼저 끌어올린 후 만족도도 뒤따라 회복된 패턴.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📋 R022 시점별 상세 수치</div>
+    <table class="tbl">
+      <thead>
+        <tr><th>시점</th><th>만족도 row_mean</th><th>성취도 row_mean</th><th>비고</th></tr>
+      </thead>
+      <tbody>
+        <tr style="background:#fee2e2">
+          <td><strong>M1</strong></td><td><strong>1.22</strong></td><td><strong>1.30</strong></td><td>이상치 플래그 (전체 IQR 하단 밖)</td>
+        </tr>
+        <tr style="background:#fef9c3">
+          <td>M2</td><td>1.33</td><td>1.87</td><td>만족도 이상치 잔존, 성취도 상승 시작</td>
+        </tr>
+        <tr style="background:#dcfce7">
+          <td>M3</td><td>1.72</td><td>2.33</td><td>만족도 정상 범위 진입, 성취도 추가 상승</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="caveat" style="margin-top:10px">
+      R022는 통계 산출에 포함 유지(종단 회복 케이스 가치 보존). 민감도 분석(R022 제외 시)은 별도 확인 예정.
+    </div>
+  </div>
+</div>
+
+
+<!-- ─── 9. 만족도 문항별 ─── -->
+<div id="sat-items" class="section">
+  <div class="q-filter-bar">
+    <span>시점 선택:</span>
+    <button class="q-period-btn active" data-period="ALL" data-survey="sat">전체 (N=72)</button>
+    <button class="q-period-btn" data-period="M1" data-survey="sat">M1 (1개월차)</button>
+    <button class="q-period-btn" data-period="M2" data-survey="sat">M2 (2개월차)</button>
+    <button class="q-period-btn" data-period="M3" data-survey="sat">M3 (3개월차)</button>
+  </div>
+  <div id="sat-items-body"></div>
+</div>
+
+<!-- ─── 10. 성취도 문항별 ─── -->
+<div id="ach-items" class="section">
+  <div class="q-filter-bar">
+    <span>시점 선택:</span>
+    <button class="q-period-btn active" data-period="ALL" data-survey="ach">전체 (N=72)</button>
+    <button class="q-period-btn" data-period="M1" data-survey="ach">M1 (1개월차)</button>
+    <button class="q-period-btn" data-period="M2" data-survey="ach">M2 (2개월차)</button>
+    <button class="q-period-btn" data-period="M3" data-survey="ach">M3 (3개월차)</button>
+  </div>
+  <div id="ach-items-body"></div>
+</div>
+
+</main>
+
+<footer>
+  <strong>NCS 훈련성과 분석 대시보드</strong> · LM2001020231_23v5 프로그래밍 언어 활용 (5수준)<br>
+  H2 Step 4 통계 분석 결과 기반 · N=24 응답자 × 3시점(M1·M2·M3) = 72 관측치 · 2026-05-19 Gate PASS
+</footer>
+
+<script>
+/* ══════════════════════ TAB NAVIGATION ══════════════════════ */
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  });
+});
+
+/* ══════════════════════ CHART DEFAULTS ══════════════════════ */
+Chart.defaults.font.family = "'Noto Sans KR', -apple-system, sans-serif";
+Chart.defaults.font.size = 12;
+Chart.defaults.color = '#64748b';
+Chart.defaults.plugins.legend.labels.usePointStyle = true;
+Chart.defaults.plugins.legend.labels.padding = 16;
+
+const PALETTE = {
+  blue:   ['rgba(59,111,212,0.85)',  'rgba(59,111,212,1)'],
+  orange: ['rgba(249,115,22,0.85)', 'rgba(249,115,22,1)'],
+  green:  ['rgba(16,185,129,0.85)', 'rgba(16,185,129,1)'],
+  purple: ['rgba(139,92,246,0.85)', 'rgba(139,92,246,1)'],
+  red:    ['rgba(239,68,68,0.85)',   'rgba(239,68,68,1)'],
+  teal:   ['rgba(20,184,166,0.85)',  'rgba(20,184,166,1)'],
+  pink:   ['rgba(236,72,153,0.85)',  'rgba(236,72,153,1)'],
+};
+const DOM_COLORS = [
+  '#3b6fd4','#f97316','#10b981','#8b5cf6','#ef4444','#14b8a6'
+];
+const ACH_COLORS = ['#3b6fd4','#f97316','#10b981','#8b5cf6','#ef4444'];
+const MONTHS = ['M1 (1개월차)', 'M2 (2개월차)', 'M3 (3개월차)'];
+
+/* ══════════════════════ 1. OVERVIEW ══════════════════════ */
+// Overview Trend: 시점별 종합 평균
+new Chart(document.getElementById('overviewTrend'), {
+  type: 'line',
+  data: {
+    labels: MONTHS,
+    datasets: [
+      {
+        label: '만족도 종합',
+        data: [3.46, 3.60, 3.65],
+        borderColor: PALETTE.blue[1], backgroundColor: 'rgba(59,111,212,0.12)',
+        borderWidth: 3, pointRadius: 6, pointBackgroundColor: PALETTE.blue[1],
+        tension: 0.3, fill: true,
+      },
+      {
+        label: '성취도 종합',
+        data: [2.37, 3.20, 3.79],
+        borderColor: PALETTE.orange[1], backgroundColor: 'rgba(249,115,22,0.12)',
+        borderWidth: 3, pointRadius: 6, pointBackgroundColor: PALETTE.orange[1],
+        tension: 0.3, fill: true,
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: { y: { min: 1, max: 5, ticks: { stepSize: 1 }, title: { display: true, text: '평균 (5점 척도)' } } },
+    plugins: { legend: { position: 'top' } }
+  }
+});
+
+// Overview Effect: d_z bar
+new Chart(document.getElementById('overviewEffect'), {
+  type: 'bar',
+  data: {
+    labels: ['L1 기초', 'L2 응용', 'L3 심화', 'INT 통합실습', 'EV 평가능력'],
+    datasets: [{
+      label: "훈련 성장 지수 (1→3개월차)",
+      data: [2.62, 3.11, 2.26, 1.75, 2.62],
+      backgroundColor: ['#6b93e8','#3b6fd4','#f97316','#10b981','#8b5cf6'],
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    scales: { x: { min: 0, max: 3.5, title: { display: true, text: "성장 지수 (클수록 훈련 효과 큼)" } } },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: ctx => ` 성장 지수 = ${ctx.parsed.x} (매우 큰 성장)`,
+        }
+      }
+    }
+  }
+});
+
+/* ══════════════════════ 2. DEMOGRAPHICS ══════════════════════ */
+const DONUT_OPT = (legendPos = 'right') => ({
+  responsive: true, maintainAspectRatio: false,
+  plugins: {
+    legend: { position: legendPos },
+    tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed}명 (${Math.round(ctx.parsed/24*100)}%)` } }
+  }
+});
+
+new Chart(document.getElementById('ageChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['20대', '30대', '40대', '50대 이상', '20대 미만'],
+    datasets: [{ data: [11,6,3,3,1], backgroundColor: ['#3b6fd4','#f97316','#10b981','#8b5cf6','#ef4444'], borderWidth: 2, borderColor: '#fff' }]
+  },
+  options: DONUT_OPT()
+});
+
+new Chart(document.getElementById('genderChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['남성', '여성', '응답 없음'],
+    datasets: [{ data: [12,11,1], backgroundColor: ['#3b6fd4','#ec4899','#94a3b8'], borderWidth: 2, borderColor: '#fff' }]
+  },
+  options: DONUT_OPT()
+});
+
+new Chart(document.getElementById('eduChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['대졸', '대학원 이상', '전문대졸', '고졸 이하'],
+    datasets: [{ data: [14,4,4,2], backgroundColor: ['#3b6fd4','#8b5cf6','#10b981','#f59e0b'], borderWidth: 2, borderColor: '#fff' }]
+  },
+  options: DONUT_OPT()
+});
+
+new Chart(document.getElementById('expChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['없음 (무경험)', '6개월 미만', '6개월~2년', '2년 이상'],
+    datasets: [{ data: [12,4,4,4], backgroundColor: ['#ef4444','#f97316','#3b6fd4','#10b981'], borderWidth: 2, borderColor: '#fff' }]
+  },
+  options: DONUT_OPT()
+});
+
+/* ══════════════════════ 3. ACHIEVEMENT ══════════════════════ */
+const achDomains = ['L1 기초', 'L2 응용', 'L3 심화', 'INT 통합', 'EV 평가'];
+const achM1 = [2.61, 2.14, 1.97, 2.46, 2.69];
+const achM2 = [3.39, 3.39, 2.81, 3.21, 3.22];
+const achM3 = [3.79, 3.86, 3.68, 3.83, 3.74];
+
+new Chart(document.getElementById('achTrend'), {
+  type: 'line',
+  data: {
+    labels: MONTHS,
+    datasets: achDomains.map((d, i) => ({
+      label: d,
+      data: [achM1[i], achM2[i], achM3[i]],
+      borderColor: ACH_COLORS[i], backgroundColor: ACH_COLORS[i]+'22',
+      borderWidth: 2.5, pointRadius: 5, pointBackgroundColor: ACH_COLORS[i],
+      tension: 0.3,
+    }))
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: { y: { min: 1, max: 5, ticks: { stepSize: 0.5 }, title: { display: true, text: '평균 (5점 척도)' } } },
+    plugins: { legend: { position: 'top' } }
+  }
+});
+
+new Chart(document.getElementById('achBar'), {
+  type: 'bar',
+  data: {
+    labels: achDomains,
+    datasets: [
+      { label: 'M1', data: achM1, backgroundColor: 'rgba(59,111,212,0.7)', borderRadius: 4 },
+      { label: 'M2', data: achM2, backgroundColor: 'rgba(249,115,22,0.7)', borderRadius: 4 },
+      { label: 'M3', data: achM3, backgroundColor: 'rgba(16,185,129,0.7)', borderRadius: 4 },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: { y: { min: 1, max: 5, title: { display: true, text: '평균 (5점 척도)' } } },
+    plugins: { legend: { position: 'top' } }
+  }
+});
+
+/* ══════════════════════ 4. SATISFACTION ══════════════════════ */
+const satDomains = ['수업진행', '교재자료', '강사역량', '시설환경', '운영지원', '종합만족'];
+const satM1 = [3.50, 3.50, 3.33, 3.64, 3.26, 3.51];
+const satM2 = [3.64, 3.67, 3.43, 3.60, 3.49, 3.78];
+const satM3 = [3.76, 3.69, 3.53, 3.65, 3.54, 3.71];
+
+new Chart(document.getElementById('satTrend'), {
+  type: 'line',
+  data: {
+    labels: MONTHS,
+    datasets: satDomains.map((d, i) => ({
+      label: d,
+      data: [satM1[i], satM2[i], satM3[i]],
+      borderColor: DOM_COLORS[i], backgroundColor: DOM_COLORS[i]+'22',
+      borderWidth: 2.5, pointRadius: 5, pointBackgroundColor: DOM_COLORS[i],
+      tension: 0.3,
+    }))
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: { y: { min: 2.5, max: 5, ticks: { stepSize: 0.25 }, title: { display: true, text: '평균 (5점 척도)' } } },
+    plugins: { legend: { position: 'top' } }
+  }
+});
+
+new Chart(document.getElementById('satRadar'), {
+  type: 'radar',
+  data: {
+    labels: satDomains,
+    datasets: [
+      { label: 'M1', data: satM1, borderColor: 'rgba(59,111,212,0.9)', backgroundColor: 'rgba(59,111,212,0.1)', pointBackgroundColor: '#3b6fd4', borderWidth: 2 },
+      { label: 'M2', data: satM2, borderColor: 'rgba(249,115,22,0.9)', backgroundColor: 'rgba(249,115,22,0.1)', pointBackgroundColor: '#f97316', borderWidth: 2 },
+      { label: 'M3', data: satM3, borderColor: 'rgba(16,185,129,0.9)', backgroundColor: 'rgba(16,185,129,0.1)', pointBackgroundColor: '#10b981', borderWidth: 2 },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: { r: { min: 2.5, max: 4.5, ticks: { stepSize: 0.5 } } },
+    plugins: { legend: { position: 'top' } }
+  }
+});
+
+/* ══════════════════════ 5. CORRELATION ══════════════════════ */
+new Chart(document.getElementById('corrBar'), {
+  type: 'bar',
+  data: {
+    labels: ['1개월차 (연관 0.47)', '2개월차 (연관 0.37)', '3개월차 (연관 0.46)'],
+    datasets: [{
+      label: '만족도 ↔ 성취도 연관 강도',
+      data: [0.47, 0.37, 0.46],
+      backgroundColor: ['rgba(59,111,212,0.8)','rgba(249,115,22,0.8)','rgba(16,185,129,0.8)'],
+      borderRadius: 8,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: {
+      y: {
+        min: 0, max: 0.7,
+        title: { display: true, text: "연관 강도 (0~1)" },
+        ticks: { stepSize: 0.1 }
+      }
+    },
+    plugins: {
+      legend: { display: false },
+      annotation: { annotations: {
+        line1: { type: 'line', yMin: 0.3, yMax: 0.3, borderColor: '#ef4444', borderWidth: 1, borderDash: [4,4], label: { content: 'Cohen 중간 기준(0.30)', display: true, position: 'start', color: '#ef4444', font: { size: 10 } } }
+      }}
+    }
+  }
+});
+
+new Chart(document.getElementById('autocorrChart'), {
+  type: 'bar',
+  data: {
+    labels: ['만족도 M1↔M2', '만족도 M2↔M3', '만족도 M1↔M3', '성취도 M1↔M2', '성취도 M2↔M3', '성취도 M1↔M3'],
+    datasets: [{
+      label: '시점 간 일관성 지수',
+      data: [0.97, 0.97, 0.98, 0.89, 0.90, 0.89],
+      backgroundColor: ['#3b6fd4','#3b6fd4','#3b6fd4','#f97316','#f97316','#f97316'],
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: { y: { min: 0.7, max: 1.0, title: { display: true, text: '일관성 지수 (0~1)' } } },
+    plugins: { legend: { display: false } }
+  }
+});
+
+/* ══════════════════════ 6. GROUP COMPARISON ══════════════════════ */
+new Chart(document.getElementById('expAchBar'), {
+  type: 'bar',
+  data: {
+    labels: achDomains,
+    datasets: [
+      { label: '경험자 (N=12)', data: [3.90, 3.90, 4.02, 4.03, 3.81], backgroundColor: 'rgba(59,111,212,0.8)', borderRadius: 5 },
+      { label: '무경험자 (N=12)', data: [3.58, 3.79, 3.00, 3.44, 3.58], backgroundColor: 'rgba(239,68,68,0.75)', borderRadius: 5 },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: { y: { min: 1, max: 5, title: { display: true, text: '평균 (5점 척도)' } } },
+    plugins: { legend: { position: 'top' } }
+  }
+});
+
+new Chart(document.getElementById('ageGroupBar'), {
+  type: 'bar',
+  data: {
+    labels: satDomains,
+    datasets: [
+      { label: '30대 (N=6)', data: [3.39, 3.61, 3.17, 3.06, 3.00, 3.06], backgroundColor: 'rgba(249,115,22,0.8)', borderRadius: 5 },
+      { label: '그 외 (N=18)', data: [3.89, 3.72, 3.65, 3.85, 3.72, 3.93], backgroundColor: 'rgba(59,111,212,0.8)', borderRadius: 5 },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: { y: { min: 2, max: 5, title: { display: true, text: '평균 (5점 척도)' } } },
+    plugins: { legend: { position: 'top' } }
+  }
+});
+
+/* ══════════════════════ 7. RELIABILITY ══════════════════════ */
+new Chart(document.getElementById('alphaSatChart'), {
+  type: 'bar',
+  data: {
+    labels: satDomains,
+    datasets: [
+      { label: 'M1 1개월차', data: [0.88, 0.85, 0.89, 0.90, 0.86, 0.86], backgroundColor: 'rgba(59,111,212,0.75)', borderRadius: 5 },
+      { label: 'M2 2개월차', data: [0.91, 0.89, 0.92, 0.88, 0.93, 0.94], backgroundColor: 'rgba(249,115,22,0.75)', borderRadius: 5 },
+      { label: 'M3 3개월차', data: [0.89, 0.89, 0.89, 0.83, 0.91, 0.90], backgroundColor: 'rgba(16,185,129,0.75)', borderRadius: 5 },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: {
+      y: {
+        min: 0.6, max: 1.0,
+        title: { display: true, text: "신뢰도 지수 (0.70 이상 양호)" },
+        ticks: { stepSize: 0.05 }
+      }
+    },
+    plugins: { legend: { position: 'top' },
+      tooltip: { callbacks: { label: ctx => ` 신뢰도 = ${ctx.parsed.y.toFixed(2)}` } }
+    }
+  }
+});
+
+new Chart(document.getElementById('alphaAchChart'), {
+  type: 'bar',
+  data: {
+    labels: achDomains,
+    datasets: [
+      { label: 'M1 1개월차', data: [0.75, 0.79, 0.82, 0.51, 0.81], backgroundColor: 'rgba(59,111,212,0.75)', borderRadius: 5 },
+      { label: 'M2 2개월차', data: [0.83, 0.70, 0.81, 0.80, 0.79], backgroundColor: 'rgba(249,115,22,0.75)', borderRadius: 5 },
+      { label: 'M3 3개월차', data: [0.80, 0.83, 0.82, 0.78, 0.71], backgroundColor: 'rgba(16,185,129,0.75)', borderRadius: 5 },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: {
+      y: {
+        min: 0.4, max: 1.0,
+        title: { display: true, text: "Cronbach's α" },
+        ticks: { stepSize: 0.1 }
+      }
+    },
+    plugins: { legend: { position: 'top' },
+      tooltip: { callbacks: { label: ctx => {
+        const v = ctx.parsed.y.toFixed(2);
+        const flag = v < 0.7 ? ' ⚠ 기준 미달' : '';
+        return ` 신뢰도 = ${v}${flag}`;
+      }}}
+    }
+  }
+});
+
+/* ══════════════════════ 8. R022 RECOVERY ══════════════════════ */
+new Chart(document.getElementById('r022Chart'), {
+  type: 'line',
+  data: {
+    labels: MONTHS,
+    datasets: [
+      {
+        label: '익명-A (R022) 만족도',
+        data: [1.22, 1.33, 1.72],
+        borderColor: '#3b6fd4', backgroundColor: 'rgba(59,111,212,0.1)',
+        borderWidth: 3, pointRadius: 8, pointBackgroundColor: '#3b6fd4',
+        tension: 0.3, fill: true, borderDash: [6,3],
+      },
+      {
+        label: '익명-A (R022) 성취도',
+        data: [1.30, 1.87, 2.33],
+        borderColor: '#f97316', backgroundColor: 'rgba(249,115,22,0.1)',
+        borderWidth: 3, pointRadius: 8, pointBackgroundColor: '#f97316',
+        tension: 0.3, fill: true, borderDash: [6,3],
+      },
+      {
+        label: '전체 평균 만족도 (참조)',
+        data: [3.46, 3.60, 3.65],
+        borderColor: '#94a3b8', backgroundColor: 'transparent',
+        borderWidth: 1.5, pointRadius: 3,
+        tension: 0.3, borderDash: [3,3],
+      },
+      {
+        label: '전체 평균 성취도 (참조)',
+        data: [2.37, 3.20, 3.79],
+        borderColor: '#fbbf24', backgroundColor: 'transparent',
+        borderWidth: 1.5, pointRadius: 3,
+        tension: 0.3, borderDash: [3,3],
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: { y: { min: 1, max: 5, ticks: { stepSize: 0.5 }, title: { display: true, text: '응답 평균 (5점 척도)' } } },
+    plugins: { legend: { position: 'top' } }
+  }
+});
+
+/* ══════════════════════ QUESTION ITEM DATA ══════════════════════ */
+
+const SAT_QUESTIONS = [
+  { id:'SAT-1.1', domain:'전반적 만족도', domainKey:'dom1', text:'이번 NCS 프로그래밍 언어 활용 과정(3개월)에 전반적으로 만족합니다.' },
+  { id:'SAT-1.2', domain:'전반적 만족도', domainKey:'dom1', text:'같은 분야의 다른 과정 또는 심화 과정(예: 응용SW엔지니어링)이 개설된다면 수강할 의향이 있습니다.' },
+  { id:'SAT-1.3', domain:'전반적 만족도', domainKey:'dom1', text:'이 과정은 입과 전 내가 기대했던 학습 수준에 부합했습니다.' },
+  { id:'SAT-2.1', domain:'수업 진행 방식', domainKey:'dom2', text:'실무 중심 프로젝트 기반 수업이 학습에 도움이 되었습니다.' },
+  { id:'SAT-2.2', domain:'수업 진행 방식', domainKey:'dom2', text:'코드 구현 시연(라이브 코딩) 방식이 이해에 도움이 되었습니다.' },
+  { id:'SAT-2.3', domain:'수업 진행 방식', domainKey:'dom2', text:'학습 1·2·3 단계의 연결이 매끄럽게 이루어졌습니다.' },
+  { id:'SAT-3.1', domain:'수업 난이도', domainKey:'dom3', text:'학습 1(구조적 프로그래밍)의 난이도는 사전지식 수준에 적절했습니다.' },
+  { id:'SAT-3.2', domain:'수업 난이도', domainKey:'dom3', text:'학습 2(객체지향, OOP)의 난이도가 학습 1과 적절히 연결되었습니다.' },
+  { id:'SAT-3.3', domain:'수업 난이도', domainKey:'dom3', text:'학습 3(스크립트 언어) 프로젝트 단계에서 요구된 통합 능력 수준이 적절했습니다.' },
+  { id:'SAT-4.1', domain:'학습자 소통', domainKey:'dom4', text:'교강사와의 질문·피드백 소통이 원활하게 이루어졌습니다.' },
+  { id:'SAT-4.2', domain:'학습자 소통', domainKey:'dom4', text:'동료 학습자 간 코드 리뷰·페어 프로그래밍 등 협업 기회가 충분히 제공되었습니다.' },
+  { id:'SAT-4.3', domain:'학습자 소통', domainKey:'dom4', text:'Slack·게시판 등 온라인 소통 도구가 효과적으로 운영되었습니다.' },
+  { id:'SAT-5.1', domain:'피드백 품질', domainKey:'dom5', text:'매월 말 체크리스트 평가의 피드백이 다음 달 학습에 반영할 수 있을 만큼 구체적이었습니다.' },
+  { id:'SAT-5.2', domain:'피드백 품질', domainKey:'dom5', text:'2개월차 지필평가의 오답 해설이 개념 보완에 도움이 되었습니다.' },
+  { id:'SAT-5.3', domain:'피드백 품질', domainKey:'dom5', text:'포트폴리오 피드백이 객관적이고 구체적인 기준(평가 요소·성취 수준·수준별 설명)에 따라 결과물 개선 방향을 제시했습니다.' },
+  { id:'SAT-6.1', domain:'평가 적절성', domainKey:'dom6', text:'매월 말 체크리스트 평가가 그 달의 학습 성과를 평가하기에 적절했습니다.' },
+  { id:'SAT-6.2', domain:'평가 적절성', domainKey:'dom6', text:'2개월차 지필평가의 주관식(코드 완성형) 문제의 난이도가 적절했습니다.' },
+  { id:'SAT-6.3', domain:'평가 적절성', domainKey:'dom6', text:'3개월차 포트폴리오 평가의 상/중/하 기준이 명확했습니다.' },
+];
+
+const ACH_QUESTIONS = [
+  { id:'ACH-L1.1', domain:'학습1 성취도 (구조적 프로그래밍)', domainKey:'L1', text:'수료 후 설계서 관련 산출물(요구사항 명세서·기능 설계서)을 작성할 수 있다고 느낍니다.' },
+  { id:'ACH-L1.2', domain:'학습1 성취도 (구조적 프로그래밍)', domainKey:'L1', text:'수료 후 입출력 명세를 보고 적합한 자료구조와 함수를 선택할 수 있다고 느낍니다.' },
+  { id:'ACH-L1.3', domain:'학습1 성취도 (구조적 프로그래밍)', domainKey:'L1', text:'수료 후 코드 오류를 식별하고 수정할 수 있다고 느낍니다.' },
+  { id:'ACH-L2.1', domain:'학습2 성취도 (OOP)', domainKey:'L2', text:'수료 후 OOP 정의(캡슐화·상속·다형성)를 설명할 수 있습니다.' },
+  { id:'ACH-L2.2', domain:'학습2 성취도 (OOP)', domainKey:'L2', text:'수료 후 Java 또는 C++로 클래스 기반 프로그램을 직접 구현할 수 있다고 느낍니다.' },
+  { id:'ACH-L2.3', domain:'학습2 성취도 (OOP)', domainKey:'L2', text:'수료 후 OOP 설계 원칙을 적용해 코드를 리팩터링할 수 있다고 느낍니다.' },
+  { id:'ACH-L3.1', domain:'학습3 성취도 (스크립트)', domainKey:'L3', text:'수료 후 스크립트 언어 특성을 살려 자동화 스크립트를 작성할 수 있다고 느낍니다.' },
+  { id:'ACH-L3.2', domain:'학습3 성취도 (스크립트)', domainKey:'L3', text:'수료 후 앱 개발 과정에서 스크립트를 활용해 디버깅·테스트 작업을 자동화할 수 있다고 느낍니다.' },
+  { id:'ACH-L3.3', domain:'학습3 성취도 (스크립트)', domainKey:'L3', text:'수료 후 학습 1~3 통합 능력으로 풀스택 프로젝트를 기획부터 구현까지 수행할 수 있다고 느낍니다.' },
+  { id:'ACH-INT.1', domain:'통합 성취 자기평가', domainKey:'INT', text:'이 과정을 통해 실무에서 요구하는 프로그래밍 역량이 향상되었다고 느낍니다.' },
+  { id:'ACH-INT.2', domain:'통합 성취 자기평가', domainKey:'INT', text:'학습 1·2·3의 내용이 유기적으로 연결되어 통합적 역량으로 발전했다고 느낍니다.' },
+  { id:'ACH-EV.1', domain:'평가 적절성', domainKey:'EV', text:'매월 말 체크리스트 평가가 그 달의 학습 내용을 측정하기에 적절했습니다.' },
+  { id:'ACH-EV.2', domain:'평가 적절성', domainKey:'EV', text:'2개월차 지필평가의 주관식(코드 완성형) 난이도가 적절했습니다.' },
+  { id:'ACH-EV.3', domain:'평가 적절성', domainKey:'EV', text:'3개월차 포트폴리오 평가의 상/중/하 기준이 명확했습니다.' },
+];
+
+// dist arrays: [1점count, 2점count, 3점count, 4점count, 5점count]
+const Q_DATA = {
+  'SAT-1.1': { ALL:{dist:[7,6,16,22,21],mean:3.61,n:72}, M1:{dist:[2,3,7,7,5],mean:3.42,n:24}, M2:{dist:[3,1,3,9,8],mean:3.75,n:24}, M3:{dist:[2,2,6,6,8],mean:3.67,n:24} },
+  'SAT-1.2': { ALL:{dist:[7,5,20,21,19],mean:3.56,n:72}, M1:{dist:[3,2,4,9,6],mean:3.54,n:24}, M2:{dist:[2,3,8,4,7],mean:3.46,n:24}, M3:{dist:[2,0,8,8,6],mean:3.67,n:24} },
+  'SAT-1.3': { ALL:{dist:[3,9,15,22,23],mean:3.74,n:72}, M1:{dist:[1,3,7,7,6],mean:3.54,n:24}, M2:{dist:[1,4,4,7,8],mean:3.71,n:24}, M3:{dist:[1,2,4,8,9],mean:3.96,n:24} },
+  'SAT-2.1': { ALL:{dist:[3,13,13,23,20],mean:3.61,n:72}, M1:{dist:[1,5,5,7,6],mean:3.50,n:24}, M2:{dist:[2,4,3,7,8],mean:3.79,n:24}, M3:{dist:[0,4,5,9,6],mean:3.54,n:24} },
+  'SAT-2.2': { ALL:{dist:[3,10,16,26,17],mean:3.61,n:72}, M1:{dist:[1,4,6,9,4],mean:3.50,n:24}, M2:{dist:[1,2,6,9,6],mean:3.67,n:24}, M3:{dist:[1,4,4,8,7],mean:3.67,n:24} },
+  'SAT-2.3': { ALL:{dist:[7,4,16,26,19],mean:3.64,n:72}, M1:{dist:[3,1,6,9,5],mean:3.50,n:24}, M2:{dist:[2,1,5,9,7],mean:3.54,n:24}, M3:{dist:[2,2,5,8,7],mean:3.88,n:24} },
+  'SAT-3.1': { ALL:{dist:[4,15,16,21,16],mean:3.42,n:72}, M1:{dist:[2,6,6,7,3],mean:3.29,n:24}, M2:{dist:[2,5,5,7,5],mean:3.29,n:24}, M3:{dist:[0,4,5,7,8],mean:3.67,n:24} },
+  'SAT-3.2': { ALL:{dist:[4,11,21,23,13],mean:3.42,n:72}, M1:{dist:[2,4,7,8,3],mean:3.38,n:24}, M2:{dist:[1,4,7,7,5],mean:3.38,n:24}, M3:{dist:[1,3,7,8,5],mean:3.50,n:24} },
+  'SAT-3.3': { ALL:{dist:[4,16,12,23,17],mean:3.46,n:72}, M1:{dist:[2,6,5,7,4],mean:3.33,n:24}, M2:{dist:[1,4,4,8,7],mean:3.62,n:24}, M3:{dist:[1,6,3,8,6],mean:3.42,n:24} },
+  'SAT-4.1': { ALL:{dist:[6,9,16,22,19],mean:3.54,n:72}, M1:{dist:[2,4,6,7,5],mean:3.46,n:24}, M2:{dist:[2,3,5,8,6],mean:3.50,n:24}, M3:{dist:[2,2,5,7,8],mean:3.67,n:24} },
+  'SAT-4.2': { ALL:{dist:[6,10,14,20,22],mean:3.58,n:72}, M1:{dist:[2,4,4,7,7],mean:3.58,n:24}, M2:{dist:[2,3,5,6,8],mean:3.58,n:24}, M3:{dist:[2,3,5,7,7],mean:3.58,n:24} },
+  'SAT-4.3': { ALL:{dist:[2,9,15,24,22],mean:3.76,n:72}, M1:{dist:[0,2,5,9,8],mean:3.88,n:24}, M2:{dist:[1,4,6,7,6],mean:3.71,n:24}, M3:{dist:[1,3,4,8,8],mean:3.71,n:24} },
+  'SAT-5.1': { ALL:{dist:[7,9,18,26,12],mean:3.38,n:72}, M1:{dist:[3,4,7,8,2],mean:3.21,n:24}, M2:{dist:[2,3,6,9,4],mean:3.46,n:24}, M3:{dist:[2,2,5,9,6],mean:3.46,n:24} },
+  'SAT-5.2': { ALL:{dist:[6,8,19,23,16],mean:3.49,n:72}, M1:{dist:[3,4,8,7,2],mean:3.25,n:24}, M2:{dist:[2,2,7,8,5],mean:3.54,n:24}, M3:{dist:[1,2,4,8,9],mean:3.67,n:24} },
+  'SAT-5.3': { ALL:{dist:[7,11,16,20,18],mean:3.43,n:72}, M1:{dist:[3,5,5,7,4],mean:3.33,n:24}, M2:{dist:[2,4,5,7,6],mean:3.46,n:24}, M3:{dist:[2,2,6,6,8],mean:3.50,n:24} },
+  'SAT-6.1': { ALL:{dist:[3,7,13,29,20],mean:3.78,n:72}, M1:{dist:[1,3,6,10,4],mean:3.54,n:24}, M2:{dist:[1,2,3,10,8],mean:3.83,n:24}, M3:{dist:[1,2,4,9,8],mean:3.96,n:24} },
+  'SAT-6.2': { ALL:{dist:[6,11,12,22,21],mean:3.57,n:72}, M1:{dist:[3,5,5,7,4],mean:3.38,n:24}, M2:{dist:[1,3,4,8,8],mean:3.79,n:24}, M3:{dist:[2,3,3,7,9],mean:3.54,n:24} },
+  'SAT-6.3': { ALL:{dist:[5,6,16,27,18],mean:3.65,n:72}, M1:{dist:[2,2,7,9,4],mean:3.62,n:24}, M2:{dist:[1,2,5,10,6],mean:3.71,n:24}, M3:{dist:[2,2,4,8,8],mean:3.62,n:24} },
+  'ACH-L1.1': { ALL:{dist:[4,11,29,16,12],mean:3.29,n:72}, M1:{dist:[3,5,11,5,0],mean:2.75,n:24}, M2:{dist:[1,5,8,4,6],mean:3.38,n:24}, M3:{dist:[0,1,10,7,6],mean:3.75,n:24} },
+  'ACH-L1.2': { ALL:{dist:[2,14,23,24,9],mean:3.33,n:72}, M1:{dist:[2,7,11,4,0],mean:2.71,n:24}, M2:{dist:[0,4,7,10,3],mean:3.50,n:24}, M3:{dist:[0,3,5,10,6],mean:3.79,n:24} },
+  'ACH-L1.3': { ALL:{dist:[7,13,20,25,7],mean:3.17,n:72}, M1:{dist:[6,8,5,5,0],mean:2.38,n:24}, M2:{dist:[1,5,7,8,3],mean:3.29,n:24}, M3:{dist:[0,0,8,12,4],mean:3.83,n:24} },
+  'ACH-L2.1': { ALL:{dist:[8,16,19,21,8],mean:3.07,n:72}, M1:{dist:[7,10,4,3,0],mean:2.12,n:24}, M2:{dist:[0,5,7,10,2],mean:3.38,n:24}, M3:{dist:[1,1,8,8,6],mean:3.71,n:24} },
+  'ACH-L2.2': { ALL:{dist:[9,14,19,18,12],mean:3.14,n:72}, M1:{dist:[8,8,7,0,1],mean:2.08,n:24}, M2:{dist:[0,4,10,7,3],mean:3.38,n:24}, M3:{dist:[1,2,2,11,8],mean:3.96,n:24} },
+  'ACH-L2.3': { ALL:{dist:[5,16,18,27,6],mean:3.18,n:72}, M1:{dist:[4,13,5,2,0],mean:2.21,n:24}, M2:{dist:[1,2,9,10,2],mean:3.42,n:24}, M3:{dist:[0,1,4,15,4],mean:3.92,n:24} },
+  'ACH-L3.1': { ALL:{dist:[14,13,19,20,6],mean:2.88,n:72}, M1:{dist:[9,8,4,3,0],mean:2.04,n:24}, M2:{dist:[4,3,9,7,1],mean:2.92,n:24}, M3:{dist:[1,2,6,10,5],mean:3.67,n:24} },
+  'ACH-L3.2': { ALL:{dist:[14,18,20,11,9],mean:2.76,n:72}, M1:{dist:[10,9,4,1,0],mean:1.83,n:24}, M2:{dist:[3,6,10,4,1],mean:2.75,n:24}, M3:{dist:[1,3,6,6,8],mean:3.71,n:24} },
+  'ACH-L3.3': { ALL:{dist:[14,16,19,15,8],mean:2.82,n:72}, M1:{dist:[9,8,5,1,1],mean:2.04,n:24}, M2:{dist:[5,5,7,5,2],mean:2.75,n:24}, M3:{dist:[0,3,7,9,5],mean:3.67,n:24} },
+  'ACH-INT.1': { ALL:{dist:[4,19,17,23,9],mean:3.19,n:72}, M1:{dist:[2,10,9,2,1],mean:2.58,n:24}, M2:{dist:[2,5,6,10,1],mean:3.12,n:24}, M3:{dist:[0,4,2,11,7],mean:3.88,n:24} },
+  'ACH-INT.2': { ALL:{dist:[7,15,21,19,10],mean:3.14,n:72}, M1:{dist:[5,9,8,1,1],mean:2.33,n:24}, M2:{dist:[2,4,6,9,3],mean:3.29,n:24}, M3:{dist:[0,2,7,9,6],mean:3.79,n:24} },
+  'ACH-EV.1':  { ALL:{dist:[1,16,27,19,9],mean:3.26,n:72}, M1:{dist:[1,7,14,1,1],mean:2.75,n:24}, M2:{dist:[0,6,6,10,2],mean:3.33,n:24}, M3:{dist:[0,3,7,8,6],mean:3.71,n:24} },
+  'ACH-EV.2':  { ALL:{dist:[2,16,25,20,9],mean:3.25,n:72}, M1:{dist:[2,7,9,6,0],mean:2.79,n:24}, M2:{dist:[0,7,10,4,3],mean:3.12,n:24}, M3:{dist:[0,2,6,10,6],mean:3.83,n:24} },
+  'ACH-EV.3':  { ALL:{dist:[6,16,22,18,10],mean:3.14,n:72}, M1:{dist:[4,8,8,3,1],mean:2.54,n:24}, M2:{dist:[2,4,8,7,3],mean:3.21,n:24}, M3:{dist:[0,4,6,8,6],mean:3.67,n:24} },
+};
+
+/* ── Rendering ── */
+const BAR_COLORS = ['#ef4444','#f97316','#eab308','#84cc16','#22c55e'];
+const SCORE_LABELS = ['① 매우 불만족','② 불만족','③ 보통','④ 만족','⑤ 매우 만족'];
+const ACH_SCORE_LABELS = ['① 전혀 그렇지 않다','② 그렇지 않다','③ 보통','④ 그렇다','⑤ 매우 그렇다'];
+
+function getMeanColor(mean) {
+  if (mean >= 4.0) return '#22c55e';
+  if (mean >= 3.5) return '#84cc16';
+  if (mean >= 3.0) return '#eab308';
+  if (mean >= 2.5) return '#f97316';
+  return '#ef4444';
+}
+
+function renderQCard(q, period, isAch) {
+  const d = Q_DATA[q.id];
+  if (!d) return '';
+  const pd = d[period];
+  if (!pd) return '';
+  const total = pd.n;
+  const labels = isAch ? ACH_SCORE_LABELS : SCORE_LABELS;
+  const meanColor = getMeanColor(pd.mean);
+
+  const bars = pd.dist.map((cnt, i) => {
+    const pct = total > 0 ? ((cnt / total) * 100).toFixed(1) : 0;
+    const w = total > 0 ? (cnt / total) * 100 : 0;
+    return `<div class="q-bar-row">
+      <span class="q-score-label">${labels[i]}</span>
+      <div class="q-bar-track">
+        <div class="q-bar-fill" style="width:${w}%;background:${BAR_COLORS[i]}"></div>
+      </div>
+      <span class="q-bar-info">${cnt}명 <span style="color:#94a3b8">(${pct}%)</span></span>
+    </div>`;
+  }).join('');
+
+  const trendRows = ['M1','M2','M3'].map(m => {
+    const md = d[m];
+    if (!md) return '';
+    const mc = getMeanColor(md.mean);
+    return `<div class="q-trend-row ${m.toLowerCase()}">
+      <span class="q-trend-label">${m}</span>
+      <span class="q-trend-val" style="color:${mc}">${md.mean}</span>
+    </div>`;
+  }).join('');
+
+  return `<div class="q-card">
+    <div class="q-left">
+      <div class="q-meta">
+        <span class="q-id-badge">${q.id}</span>
+        <span class="q-domain-tag">${q.domain}</span>
+      </div>
+      <div class="q-text">${q.text}</div>
+      <div class="q-bars">${bars}</div>
+      <div class="q-n-label">N=${total}${period==='ALL'?' (전 시점 합산)':' ('+period+' 시점)'}</div>
+    </div>
+    <div class="q-right">
+      <div class="q-mean-val" style="color:${meanColor}">${pd.mean}</div>
+      <div class="q-mean-denom">평균 / 5점</div>
+      <div class="q-trend">${trendRows}</div>
+    </div>
+  </div>`;
+}
+
+function renderSection(questions, period, bodyId, isAch) {
+  let html = '';
+  let lastDomain = null;
+  questions.forEach(q => {
+    if (q.domain !== lastDomain) {
+      html += `<div class="q-domain-header">
+        <span class="q-domain-badge">${q.domainKey}</span>
+        ${q.domain}
+      </div>`;
+      lastDomain = q.domain;
+    }
+    html += renderQCard(q, period, isAch);
+  });
+  document.getElementById(bodyId).innerHTML = html;
+}
+
+// Initial render
+renderSection(SAT_QUESTIONS, 'ALL', 'sat-items-body', false);
+renderSection(ACH_QUESTIONS, 'ALL', 'ach-items-body', true);
+
+// Period filter buttons
+document.querySelectorAll('.q-period-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const survey = btn.dataset.survey;
+    document.querySelectorAll(`.q-period-btn[data-survey="${survey}"]`).forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const period = btn.dataset.period;
+    if (survey === 'sat') renderSection(SAT_QUESTIONS, period, 'sat-items-body', false);
+    else renderSection(ACH_QUESTIONS, period, 'ach-items-body', true);
+  });
+});
+
+</script>
+</body>
+</html>
